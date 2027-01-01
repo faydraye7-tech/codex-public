@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>既怕被看，又怕不被看见｜朋友圈「仅三天可见＋置顶一堆」交互式调研</title>
+<style>
+:root{
+  --ink:#1A2230; --blue:#1E4FA8; --blue-d:#0E3F8C; --slate:#4A5568; --muted:#8B97A8;
+  --bg:#F7F9FC; --card:#FFFFFF; --tint:#E8EFF8; --line:#D6DCE5; --accent:#3D7BD9;
+  --warn:#B45309; --warn-bg:#FFF7E0; --warn-line:#F0DFA8;
+  --shadow:0 2px 10px rgba(26,34,48,.06); --shadow2:0 8px 30px rgba(14,63,140,.14);
+}
+*{box-sizing:border-box}
+html{background:#0C2860;scroll-behavior:smooth}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+  font-size:16.5px;line-height:1.8;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+
+/* ---------- 顶栏 ---------- */
+.topbar{position:fixed;top:0;left:0;right:0;height:58px;z-index:60;background:var(--ink);color:#fff;
+  display:flex;align-items:center;gap:18px;padding:0 20px;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.brand{font-size:16.5px;letter-spacing:.04em;color:#C7D9F2;white-space:nowrap;font-weight:600}
+.brand b{color:#fff}
+.topnav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
+.topnav::-webkit-scrollbar{display:none}
+.topnav button{background:transparent;border:0;color:#9FB3D0;font-size:16px;padding:7px 9px;border-radius:6px;white-space:nowrap;transition:.2s}
+.topnav button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.tools{display:flex;gap:7px;flex-shrink:0}
+.tools button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;
+  font-size:16px;padding:6px 11px;border-radius:6px;transition:.2s}
+.tools button:hover{background:var(--blue);border-color:var(--blue)}
+.tools button.on{background:#FFC107;color:var(--ink);border-color:#FFC107;font-weight:600}
+
+main{margin:0;padding-top:58px;height:100vh;overflow:hidden;position:relative}
+.page{display:none;height:100%;width:100%;overflow:hidden}
+.page.on{display:flex}
+#coverPage .hero{width:100%;height:100%;min-height:0;padding:0 6vw}
+#coverPage .hero > *{width:100%;max-width:920px;margin-left:auto;margin-right:auto}
+/* ---------- 星图页 ---------- */
+#mapPage{flex-direction:column;background:radial-gradient(1100px 680px at 50% 42%,#173B74 0%,#0C2860 55%,#081C43 100%);color:#fff;position:relative}
+.map-head{flex-shrink:0;padding:20px 34px 2px;position:relative;z-index:2}
+.map-head .kicker{color:#9FC0F0}
+.map-head h2{color:#fff;font-size:clamp(23px,2.6vw,32px);margin:0 0 4px}
+.map-head p{margin:0;color:#A9C4EA;font-size:16.5px}
+.map-scroll{flex:1;min-height:0;overflow:auto;position:relative;z-index:2}
+.map-canvas{width:100%;min-width:760px;height:100%;min-height:420px}
+.map-canvas svg{width:100%;height:100%;display:block}
+.star-hit{cursor:pointer;outline:none}
+.star-hit .halo{opacity:0;transition:.2s}
+.star-hit:hover .halo,.star-hit:focus .halo{opacity:.9}
+.star-hit:hover .star,.star-hit:focus .star{filter:drop-shadow(0 0 10px rgba(255,230,160,.95))}
+.st-lab{font-size:18px;font-weight:600;pointer-events:none;font-family:inherit}
+.st-ix{font-size:16px;font-weight:700;letter-spacing:.06em;pointer-events:none}
+.map-foot{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:10px 26px;border-top:1px solid rgba(255,255,255,.14);background:rgba(8,24,55,.55);
+  font-size:16px;color:#A9C4EA;position:relative;z-index:2}
+.legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border-radius:50%}
+.lg-core{background:#FFD86B;box-shadow:0 0 8px #FFD86B}
+.lg-mid{background:#8FC0F5}
+.lg-base{background:#4E709F}
+.map-foot button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#DCE9FA;
+  font-size:16px;padding:5px 12px;border-radius:6px}
+.map-foot button:hover{background:var(--blue);border-color:var(--blue)}
+/* ---------- 叠加小页面 ---------- */
+#panels{display:none}
+body.sheet-open{overflow:hidden}
+#sheet{position:fixed;inset:0;z-index:80;background:rgba(6,18,42,.68);display:none;align-items:center;justify-content:center;padding:24px}
+#sheet.on{display:flex}
+.sheet-card{background:#F7F9FC;width:min(1120px,96vw);height:min(90vh,900px);border-radius:16px;
+  box-shadow:0 30px 80px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden}
+.sheet-head{flex-shrink:0;background:var(--blue-d);color:#fff;display:flex;align-items:center;justify-content:space-between;
+  padding:11px 18px 11px 22px;gap:14px}
+.sheet-head .t{font-size:18px;font-weight:700}
+.sheet-head .t span{color:#9FC0F0;font-size:16px;font-weight:600;margin-right:12px;letter-spacing:.08em}
+.sheet-x{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;width:34px;height:34px;
+  border-radius:8px;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;transition:.2s;flex-shrink:0}
+.sheet-x:hover{background:#fff;color:var(--blue-d)}
+#sheetBody{flex:1;overflow-y:auto;overflow-x:hidden;padding:30px 38px 46px}
+#sheetBody section.panel{display:block;max-width:1060px;margin:0 auto;padding:0;min-height:0;border:0;background:transparent}
+#sheetBody section.hero{display:block;min-height:0;background:linear-gradient(135deg,#0E3F8C 0%,#1E4FA8 55%,#3D7BD9 100%);
+  color:#fff;border-radius:12px;padding:34px 38px}
+#sheetBody section.hero .ctas{display:none}
+.kicker{font-size:16px;color:var(--blue);font-weight:700;letter-spacing:.16em;margin-bottom:8px}
+h2{font-size:clamp(25px,2.7vw,34px);line-height:1.35;margin:0 0 10px;color:var(--ink);font-weight:700}
+.lead{color:var(--slate);font-size:18px;margin:0 0 26px;max-width:800px}
+h3{font-size:19px;margin:0 0 12px;color:var(--blue-d)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:20px;box-shadow:var(--shadow)}
+.card.tint{background:var(--tint);border-color:#C7D9F2}
+.tag{display:inline-block;font-size:16px;padding:2px 9px;border-radius:20px;background:var(--tint);
+  color:var(--blue-d);border:1px solid #C7D9F2;margin:0 5px 5px 0;font-weight:600}
+.tag.gray{background:#F0F3F8;color:var(--slate);border-color:var(--line)}
+.tag.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line)}
+.note{font-size:16px;color:var(--muted);margin-top:10px;line-height:1.65}
+.hint{font-size:16px;color:var(--blue);background:var(--tint);border-left:3px solid var(--blue);
+  padding:9px 12px;border-radius:0 6px 6px 0;margin:14px 0}
+.concl{background:#fff;border:1px solid #C7D9F2;border-left:4px solid var(--blue);border-radius:8px;
+  padding:15px 18px;margin-top:18px;font-size:18px;position:relative}
+.concl b{color:var(--blue-d)}
+.limbadge{display:none;position:absolute;top:-9px;right:10px;background:#FFC107;color:var(--ink);
+  font-size:16px;font-weight:700;padding:2px 8px;border-radius:10px;box-shadow:var(--shadow)}
+body.limits-on .concl[data-limits] .limbadge{display:inline-block}
+body.limits-on .concl[data-limits]{padding-right:170px}
+.clickable{cursor:pointer;border-bottom:1px dashed var(--accent);color:var(--blue-d);font-weight:700}
+.clickable:hover{background:var(--tint)}
+.pct{background:transparent;border:0;border-bottom:1px dashed var(--accent);color:var(--blue-d);
+  font-weight:700;font-size:inherit;padding:0 1px;font-variant-numeric:tabular-nums}
+.pct:hover{background:#FFF7E0}
+
+/* ---------- 封面 ---------- */
+.hero{min-height:100%;display:flex;flex-direction:column;justify-content:center;
+  background:linear-gradient(135deg,#0E3F8C 0%,#1E4FA8 55%,#3D7BD9 100%);color:#fff;border:0}
+.hero .kicker{color:#C7D9F2}
+.hero h1{font-size:clamp(34px,5.2vw,62px);line-height:1.25;margin:0 0 18px;font-weight:800;letter-spacing:.01em}
+.hero .sub{font-size:clamp(16px,2vw,22px);color:#E8EFF8;max-width:720px;margin:0 0 30px;line-height:1.9}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px 26px;font-size:17px;color:#D6E4F8;border-top:1px solid rgba(255,255,255,.25);padding-top:20px;max-width:760px}
+.hero .cta{display:inline-flex;align-items:center;gap:9px;background:#fff;color:var(--blue-d);border:0;
+  padding:12px 24px;border-radius:8px;font-size:18px;font-weight:700;box-shadow:var(--shadow2);width:fit-content}
+.hero .cta:hover{background:#FFF7E0}
+.hero .cta2{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);box-shadow:none}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:34px}
+.hero .statline{display:flex;gap:30px;flex-wrap:wrap;margin-bottom:34px}
+.hero .statline div{border-left:2px solid rgba(255,255,255,.45);padding-left:14px}
+.hero .statline b{display:block;font-size:30px;line-height:1.2}
+.hero .statline span{font-size:16px;color:#D6E4F8}
+
+/* ---------- 主页结构示意 ---------- */
+.moment{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);max-width:400px}
+.moment .mh{background:var(--tint);padding:11px 16px;font-size:16.5px;color:var(--blue-d);font-weight:700;
+  display:flex;justify-content:space-between;border-bottom:1px solid var(--line)}
+.moment .mb{padding:14px 16px}
+.mpin{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.mpin span{font-size:16px;background:var(--tint);border:1px solid #C7D9F2;color:var(--blue-d);
+  padding:4px 8px;border-radius:5px}
+.mpin span:first-child{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+.mline{border-top:1px dashed var(--line);padding:10px 0 6px;font-size:16px;color:var(--muted);text-align:center}
+.mfeed div{display:flex;gap:10px;padding:5px 0;font-size:16px;color:var(--slate)}
+.mfeed div span{color:var(--muted);min-width:62px;font-size:16px}
+.mfeed div.dim{opacity:.38;text-decoration:line-through}
+.guesses{display:flex;flex-direction:column;gap:10px}
+.guess{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);
+  border-radius:9px;padding:13px 15px;font-size:17.5px}
+.guess i{font-style:normal;background:var(--blue);color:#fff;width:23px;height:23px;border-radius:50%;
+  display:grid;place-items:center;font-size:16px;flex-shrink:0;font-weight:700}
+
+/* ---------- 证据链表 ---------- */
+.ev{display:grid;grid-template-columns:44px 1fr 70px;gap:12px;align-items:center;
+  background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin-bottom:9px}
+.ev .id{background:var(--blue);color:#fff;border-radius:6px;text-align:center;padding:5px 0;font-weight:700;font-size:16.5px}
+.ev .nm{font-weight:700;font-size:17.5px}
+.ev .ds{font-size:16px;color:var(--muted);line-height:1.6}
+.ev .qt{text-align:center;font-size:21px;font-weight:800;color:var(--blue-d)}
+.ev .qn{font-size:16px;color:var(--muted)}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16.5px;color:var(--slate);margin-top:12px}
+.chain span{background:var(--tint);border:1px solid #C7D9F2;border-radius:6px;padding:5px 10px;color:var(--blue-d);font-weight:600}
+.chain em{font-style:normal;color:var(--muted)}
+
+/* ---------- 模拟器 ---------- */
+.sim{background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);overflow:hidden}
+.sim-h{background:var(--tint);border-bottom:1px solid #C7D9F2;padding:12px 18px;display:flex;
+  justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sim-h b{color:var(--blue-d);font-size:18px}
+.sim-h span{font-size:16px;color:var(--slate)}
+.sim-body{display:grid;grid-template-columns:1.05fr 1fr}
+.sim-ctrl{padding:20px;border-right:1px solid var(--line)}
+.ctrl-row{margin-bottom:20px}
+.ctrl-row label{display:block;font-size:16px;color:var(--slate);font-weight:700;margin-bottom:8px}
+.seg{display:flex;gap:5px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#fff;color:var(--slate);font-size:16px;
+  padding:6px 11px;border-radius:6px;transition:.18s}
+.seg button:hover{border-color:var(--accent);color:var(--blue)}
+.seg button.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--blue);height:22px}
+.pinticks{display:flex;justify-content:space-between;margin-top:4px;gap:2px}
+.pinticks span{flex:1;text-align:center;font-size:16px;color:var(--slate);white-space:nowrap}
+.pinticks span:first-child{text-align:left}
+.pinticks span:last-child{text-align:right}
+.pinticks span.on{color:var(--blue-d);font-weight:700}
+.pinval{font-weight:800;color:var(--blue-d);font-size:19px}
+.sim-stat{background:var(--tint);border:1px solid #C7D9F2;border-radius:8px;padding:13px;font-size:16px;line-height:1.85;color:var(--slate)}
+.sim-stat b{color:var(--blue-d);white-space:nowrap}
+.sim-sum{margin-top:12px;background:#fff;border:1px solid var(--blue);border-left:4px solid var(--blue);border-radius:8px;padding:12px 14px}
+.sim-sum .st{font-size:16px;font-weight:700;color:var(--blue-d);letter-spacing:.06em;margin-bottom:4px}
+.sim-sum .sv{font-size:17px;font-weight:700;color:var(--blue-d);line-height:1.8}
+.sim-view{padding:20px;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:12px}
+.phone{width:100%;max-width:340px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.phone .ph{background:var(--ink);color:#fff;padding:10px 14px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.phone .ph b{font-weight:600}
+.whoBadge{background:var(--blue);border-radius:12px;padding:2px 9px;font-size:16px}
+.pzone{padding:12px 14px 4px}
+.pzone .zt{font-size:16px;color:var(--muted);letter-spacing:.08em;margin-bottom:7px}
+.pzone .items{display:flex;flex-wrap:wrap;gap:5px}
+.pzone .items span{font-size:16px;background:var(--tint);border:1px solid #C7D9F2;color:var(--blue-d);padding:4px 8px;border-radius:5px}
+.pzone .items span.more{background:#F0F3F8;color:var(--slate);border-color:var(--line)}
+.pzone .empty{font-size:16px;color:var(--muted)}
+.pline{border-top:1px dashed var(--line);margin:8px 14px 0;padding:9px 0;font-size:16px;color:var(--muted);text-align:center}
+.pfeed{padding:4px 14px 14px}
+.pfeed .r{display:flex;gap:10px;padding:6px 0;font-size:16px;color:var(--slate);border-bottom:1px solid #F0F3F8}
+.pfeed .r span{color:var(--muted);min-width:58px;font-size:16px}
+.pfeed .r.dim{opacity:.35;text-decoration:line-through}
+.pfeed .blank{text-align:center;color:var(--muted);font-size:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.viewcap{font-size:16px;color:var(--slate);background:#fff;border:1px solid var(--line);
+  border-left:3px solid var(--accent);border-radius:0 7px 7px 0;padding:10px 13px;max-width:340px;line-height:1.75}
+.viewcap b{color:var(--blue-d)}
+
+/* ---------- 图表 ---------- */
+.chartbox{background:#fff;border:1px solid var(--line);border-radius:11px;padding:18px;box-shadow:var(--shadow)}
+.chartbox .ct{font-size:17px;font-weight:700;color:var(--blue-d);margin-bottom:2px}
+.chartbox .cs{font-size:16px;color:var(--muted);margin-bottom:8px}
+svg.bars{width:100%;display:block;overflow:visible}
+svg.bars .lbl{font-size:16px;fill:var(--slate)}
+svg.bars .val{font-size:16px;fill:var(--blue-d);font-weight:700;cursor:pointer}
+svg.bars .val:hover{fill:#B45309;text-decoration:underline}
+svg.bars .axis{stroke:var(--line);stroke-width:1}
+svg.bars .gd{stroke:#E9EDF3;stroke-width:1;stroke-dasharray:3 4}
+svg.bars rect.bar{fill:var(--blue);rx:3;transition:.35s}
+svg.bars rect.bar.alt{fill:#8FB3E8}
+svg.bars rect.bar:hover{fill:var(--blue-d)}
+
+/* ---------- 透镜 ---------- */
+.lens-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.lens-bar button{border:1px solid var(--line);background:#fff;color:var(--slate);padding:9px 16px;
+  border-radius:8px;font-size:17px;font-weight:600;transition:.2s}
+.lens-bar button:hover{border-color:var(--accent)}
+.lens-bar button.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:var(--shadow)}
+.lensbox{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.lenscard{background:#fff;border:1px solid #C7D9F2;border-top:4px solid var(--blue);border-radius:10px;padding:20px}
+.lenscard .lt{font-size:22px;font-weight:800;color:var(--ink);margin-bottom:3px}
+.lenscard .ls{font-size:16px;color:var(--blue);font-weight:700;margin-bottom:14px}
+.lenscard .row{font-size:17px;line-height:1.85;margin-bottom:11px;padding-left:11px;border-left:3px solid var(--line)}
+.lenscard .row.gap{border-left-color:#FFC107;background:#FFFBF0;padding:9px 11px;border-radius:0 6px 6px 0}
+.lenscard .row b{color:var(--blue-d)}
+.evlist{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+.evlist h3{font-size:17.5px;margin-bottom:12px;color:var(--slate)}
+.evi{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #F0F3F8;font-size:16px;line-height:1.7}
+.evi:last-child{border:0}
+.evi .code{flex-shrink:0;background:var(--tint);color:var(--blue-d);border:1px solid #C7D9F2;
+  border-radius:5px;padding:2px 7px;font-size:16px;font-weight:700;height:fit-content}
+.evi .txt{color:var(--slate)}
+.pointer{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;
+  padding:11px 14px;font-size:16.5px;color:var(--warn);margin-top:12px;font-weight:600}
+
+/* ---------- 分支 ---------- */
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;padding:9px 16px;border-radius:8px;
+  font-size:17px;color:var(--slate);font-weight:600}
+.tabs button.on{background:var(--blue-d);border-color:var(--blue-d);color:#fff}
+.branch{display:none}
+.branch.on{display:block}
+.quote{background:var(--bg);border-left:3px solid var(--accent);border-radius:0 7px 7px 0;
+  padding:10px 13px;font-size:16px;color:var(--slate);line-height:1.75;margin-top:9px}
+.quote b{color:var(--blue-d)}
+
+/* ---------- 天平 ---------- */
+.bal{background:#fff;border:1px solid var(--line);border-radius:11px;padding:18px;box-shadow:var(--shadow)}
+.bal .bh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.bal .bh b{font-size:17.5px;color:var(--blue-d)}
+.bal .bh span{font-size:16px;color:var(--muted)}
+.balgrid{display:grid;grid-template-columns:1fr 190px 1fr;gap:12px;align-items:start}
+.side{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px}
+.side h4{font-size:16.5px;margin:0 0 4px;color:var(--blue-d)}
+.side .sd{font-size:16px;color:var(--muted);margin-bottom:10px;line-height:1.6}
+.chip{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;
+  border-radius:7px;padding:8px 10px;font-size:16px;color:var(--slate);margin-bottom:6px;line-height:1.6;transition:.18s}
+.chip:hover{border-color:var(--accent)}
+.chip.on{background:var(--tint);border-color:var(--blue);color:var(--blue-d);font-weight:600;box-shadow:var(--shadow)}
+.chip.on::before{content:"✓ ";color:var(--blue);font-weight:800}
+.chip b{color:var(--blue-d)}
+.balmid{text-align:center}
+.balmid svg{width:100%;height:150px}
+.balres{font-size:16px;color:var(--slate);background:var(--tint);border-radius:7px;padding:9px;margin-top:4px;line-height:1.65}
+
+/* ---------- 递进链 / 局限 ---------- */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.step{background:#fff;border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:9px;padding:14px;position:relative}
+.step .sn{font-size:16px;color:var(--blue);font-weight:800;letter-spacing:.1em}
+.step .st{font-size:17px;line-height:1.7;margin-top:5px}
+.step:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);
+  color:var(--accent);font-size:19px;font-weight:700;z-index:2}
+.lim{background:#fff;border:1px solid var(--line);border-radius:9px;padding:15px 16px;margin-bottom:10px;
+  display:grid;grid-template-columns:34px 1fr;gap:12px;transition:.25s}
+.lim .n{background:var(--tint);color:var(--blue-d);border-radius:6px;height:28px;display:grid;place-items:center;font-weight:800;font-size:16.5px}
+.lim h4{margin:0 0 4px;font-size:17.5px;color:var(--ink)}
+.lim p{margin:0;font-size:16.5px;color:var(--slate);line-height:1.75}
+.lim.flash{box-shadow:0 0 0 3px #FFC107;border-color:#FFC107}
+.branchbox{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.bb{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:9px;padding:14px;font-size:16.5px;color:#7C4A03;line-height:1.8}
+.bb b{color:var(--warn)}
+
+/* ---------- 结论 / 分工表 ---------- */
+.bigconcl{background:linear-gradient(120deg,#0E3F8C,#1E4FA8);color:#fff;border-radius:13px;padding:28px 30px;
+  font-size:clamp(18px,2.3vw,25px);line-height:1.8;font-weight:600;box-shadow:var(--shadow2)}
+.bigconcl small{display:block;font-size:16px;color:#C7D9F2;font-weight:400;margin-bottom:10px;letter-spacing:.1em}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;
+  box-shadow:var(--shadow);font-size:16.5px}
+th{background:var(--blue-d);color:#fff;text-align:left;padding:11px 13px;font-weight:600;font-size:16px}
+td{padding:11px 13px;border-top:1px solid var(--line);color:var(--slate);line-height:1.7;vertical-align:top}
+td:first-child{font-weight:700;color:var(--blue-d);white-space:nowrap}
+tr:nth-child(even) td{background:#FAFCFF}
+.cloud{display:flex;flex-wrap:wrap;gap:9px;align-items:baseline;margin:14px 0}
+.cloud span{background:var(--tint);border:1px solid #C7D9F2;color:var(--blue-d);border-radius:20px;padding:4px 13px}
+
+/* ---------- 弹层 / 抽屉 ---------- */
+.overlay{position:fixed;inset:0;background:rgba(26,34,48,.5);z-index:90;display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.on{display:flex}
+.modal{background:#fff;border-radius:13px;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.modal .mh{background:var(--blue-d);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center}
+.modal .mh b{font-size:17px}
+.modal .mh button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:5px;padding:3px 9px;font-size:17px}
+.modal .mb{padding:20px}
+.mrow{display:grid;grid-template-columns:140px 1fr;gap:10px;font-size:16.5px;padding:8px 0;border-bottom:1px solid #F0F3F8;line-height:1.75}
+.mrow:last-child{border:0}
+.mrow .k{color:var(--muted);font-size:16px}
+.mrow .v{color:var(--ink)}
+.mrow .v.q{color:var(--slate);font-style:normal}
+.mwarn{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:7px;padding:10px 12px;
+  font-size:16px;color:var(--warn);margin-top:12px;line-height:1.7}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);
+  color:#fff;font-size:16px;padding:9px 16px;border-radius:20px;opacity:0;transition:.3s;z-index:100;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+footer{max-width:1060px;margin:0 auto;padding:26px 42px 46px;color:var(--muted);font-size:16px;line-height:1.9}
+
+@media(max-width:1100px){
+  main{margin-left:0}
+  .balgrid{grid-template-columns:1fr 160px 1fr}
+}
+@media(max-width:820px){
+  #sheetBody{padding:20px 16px 34px}
+  #sheet{padding:10px}
+  .sheet-card{height:94vh;width:100%}
+  .map-head{padding:14px 18px 2px}
+  .map-canvas{min-width:720px}
+  #sheetBody section.hero{padding:24px 20px}
+  #coverPage .hero{padding:0 22px}
+  .grid2,.grid3,.lensbox,.sim-body,.branchbox{grid-template-columns:1fr}
+  .sim-ctrl{border-right:0;border-bottom:1px solid var(--line)}
+  .steps{grid-template-columns:1fr 1fr}
+  .step:not(:last-child)::after{display:none}
+  .balgrid{grid-template-columns:1fr}
+  .balmid svg{height:130px;max-width:220px;margin:0 auto}
+  .topnav{display:none}
+  .brand{font-size:16px}
+  .hero .statline{gap:16px}
+  footer{padding:22px 20px 36px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><b>数智社会学</b> · 第 10 组</div>
+  <div class="tools">
+    <button id="btnLimits" title="快捷键 L">局限标记</button>
+    <button id="btnHelp" title="快捷键 H">玩法</button>
+  </div>
+</div>
+
+
+
+<main>
+<div class="page on" id="coverPage">
+
+<!-- 0 封面 -->
+<section class="hero panel" id="s0" data-title="封面">
+  <div class="kicker">杭州师范大学 · 数智社会学 · 期末调研 · 第 10 组</div>
+  <h1>既怕被看，<br>又怕不被看见</h1>
+  <div class="sub">关于朋友圈「仅三天可见 ＋ 置顶一堆」行为的探究分析<br>—— 一次从个人感受通向数字社会机制的调查</div>
+  <div class="statline">
+    <div><b>52</b><span>份自愿匿名问卷</span></div>
+    <div><b>9</b><span>人半结构化访谈</span></div>
+    <div><b>10</b><span>张主页截图编码</span></div>
+    <div><b>6</b><span>条带链接公开帖文</span></div>
+  </div>
+  <div class="ctas">
+    <button class="cta" onclick="startExplore()">开始探索 <span>→</span></button>
+  </div>
+  <div class="meta">
+    <span>五人课程研究团队（姓名已隐去）</span>
+    <span>个人作品集展示副本</span>
+  </div>
+</section>
+</div>
+
+<div class="page" id="mapPage">
+  <div class="map-head">
+    <div class="kicker">RESEARCH CONSTELLATION · 调研星图</div>
+    <h2>按研究顺序连起来的一条线</h2>
+    <p>不规则折线串起 10 个章节；点任一颗星，就在星图上叠加对应页面，右上角 × 退出。</p>
+  </div>
+  <div class="map-scroll"><div class="map-canvas" id="mapCanvas"></div></div>
+  <div class="map-foot">
+    <div class="legend">
+      <span><i class="lg-core"></i>米字·亮金 ＝ 核心论证 5 页</span>
+      <span><i class="lg-mid"></i>十字·亮蓝 ＝ 支撑与收尾</span>
+      <span><i class="lg-base"></i>十字·暗蓝 ＝ 起点铺垫</span>
+      <span>形状分主次，颜色越亮权重越高</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span>← → 切换章节　·　Esc 退出叠加页</span>
+      <button onclick="backCover()">← 返回封面</button>
+    </div>
+  </div>
+</div>
+
+<div id="panels">
+
+<!-- 1 现象与疑问 -->
+<section class="panel" id="s1" data-title="现象与疑问">
+  <div class="kicker">01 / 现象与疑问</div>
+  <h2>既怕被看，又怕不被看见：一个说不清的日常矛盾</h2>
+  <p class="lead">打开朋友圈，越来越多人的主页只剩一条横线；但同一页的顶端，往往还挂着好几条置顶——几年前的照片、一次获奖、一张日程表……</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>朋友圈主页 · 结构示意</h3>
+      <div class="moment">
+        <div class="mh"><span>好友主页</span><span>抽象示意</span></div>
+        <div class="mb">
+          <div class="mpin"><span>置顶</span><span>毕业照</span><span>一次旅行</span><span>获奖截图</span><span>某句想记住的话</span></div>
+          <div class="mline">仅对朋友展示最近三天的内容</div>
+          <div class="mfeed">
+            <div><span>今天</span>一条随手发的动态</div>
+            <div><span>昨天</span>一条随手发的动态</div>
+            <div class="dim"><span>半年前</span>更早的日常，已被时间收起</div>
+          </div>
+        </div>
+      </div>
+      <div class="note">抽象结构示意，非原始截图；截图证据见台账「朋友圈记录」。</div>
+    </div>
+    <div class="card tint">
+      <h3>小组最初判断</h3>
+      <div class="guesses">
+        <div class="guess"><i>1</i><div>塑造个人形象，把想被看见的一面摆出来</div></div>
+        <div class="guess"><i>2</i><div>纪念对自己最美好、最重要的事件</div></div>
+        <div class="guess"><i>3</i><div>以上前提下，避免生活痕迹被他人随意翻阅和评价</div></div>
+      </div>
+      <div class="hint">三条互不冲突，却都没被验证过。所以要问的不是「哪个对」，而是当事人自己怎么说。</div>
+      <div class="note">下一步：<b>亲手采集</b>四条独立证据链，再用分布把直觉修正一次。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 方法与证据链 -->
+<section class="panel" id="s2" data-title="方法与证据链">
+  <div class="kicker">02 / 方法与证据链</div>
+  <h2>四条独立证据链</h2>
+  <p class="lead">前三条为自采一手数据，分别回答分布、痕迹与动机，互为对照但互不转述；第四条是公开话语，只提供理论语汇与竞争解释。所有材料都能在证据台账里查到位置。</p>
+  <div id="evList"></div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3>链 A｜自采一手数据</h3>
+      <div class="chain"><span>问卷分布</span><em>→</em><span>截图备查</span><em>→</em><span>访谈动机</span></div>
+      <div class="note">三者互为对照，但互不转述：分布不推出动机，截图不推断占比。</div>
+    </div>
+    <div class="card">
+      <h3>链 B｜公开话语</h3>
+      <div class="chain"><span>6 条带链接帖文</span><em>→</em><span>理论语汇</span><em>＋</em><span>竞争解释</span></div>
+      <div class="note">公众号 2 / 小红书 2 / 微博 2；与链 A 独立，不用来证明本组样本的分布。</div>
+    </div>
+  </div>
+  <div class="concl" data-limits="3">关键在<b>亲手采集</b>：第 1 周课件把「AI 平均输出」定为 50 分基线，还专门拿这个题目做过「AI 会怎么写」的示范。让日常开口说话，靠的是可核查的一手证据，而不是一段流畅的分析。<span class="limbadge">只见前台</span></div>
+</section>
+
+<!-- 3 现象摸底 + 模拟器 -->
+<section class="panel" id="s3" data-title="现象摸底">
+  <div class="kicker">03 / 现象摸底</div>
+  <h2>把两张分布叠起来：「两者同时」的到底有多少人？</h2>
+  <p class="lead">先别急着解释，把自己拨到那个位置上试一试。左边两个开关，正是第 9 周课件说的「架构」；右边是访客真正看到的主页。</p>
+
+  <div class="sim">
+    <div class="sim-h"><b>交互 ①｜边界管理模拟器</b><span>拖动开关 · 切换访客身份 · 观察「谁能看到什么」</span></div>
+    <div class="sim-body">
+      <div class="sim-ctrl">
+        <div class="ctrl-row">
+          <label>① 可见范围（架构给的开关之一）</label>
+          <div class="seg" id="segVis"></div>
+        </div>
+        <div class="ctrl-row">
+          <label>② 置顶条数 <span class="pinval" id="pinNum">0</span></label>
+          <input type="range" id="rngPin" min="0" max="4" step="1" value="0">
+          <div class="pinticks" id="pinTicks"><span>0</span><span>1–2 条</span><span>3–5 条</span><span>6–10 条</span><span>10 条以上</span></div>
+        </div>
+        <div class="ctrl-row">
+          <label>③ 访客身份（同一列表里的不同观众）</label>
+          <div class="seg" id="segWho"></div>
+        </div>
+        <div class="sim-stat" id="simStat"></div>
+        <div class="sim-sum"><div class="st">数据总结</div><div class="sv">两者同时（仅三天可见且 6 条以上置顶）＝ 6 人，占 52 人的 11.54%；其余 46 人占 88.46%</div></div>
+      </div>
+      <div class="sim-view">
+        <div class="phone">
+          <div class="ph"><b>朋友圈主页</b><span class="whoBadge" id="whoBadge">亲密好友</span></div>
+          <div class="pzone"><div class="zt">置顶 · 长期留在入口</div><div class="items" id="pinZone"></div></div>
+          <div class="pline" id="pline">仅对朋友展示最近三天的内容</div>
+          <div class="pfeed" id="feed"></div>
+        </div>
+        <div class="viewcap" id="viewCap"></div>
+      </div>
+    </div>
+  </div>
+  <div class="hint">课件第 9 周页 21 原话：<b>「三天的可见期是架构」</b>；第 3 周页 19 把「三天可见、半年可见」称为<b>时限策略</b>，把「分组可见」称为<b>分区策略</b>。架构只给可能性，不解释人为什么这样选。</div>
+
+  <div class="grid2" style="margin-top:22px">
+    <div class="chartbox"><div class="ct">图 1｜朋友圈可见范围分布</div><div class="cs">朋友圈可见范围（Q3）· 全样本 N=52 · 点击数值可查来源</div><svg class="bars" id="chartQ3"></svg></div>
+    <div class="chartbox"><div class="ct">图 2｜置顶内容数量分布</div><div class="cs">置顶内容数量（Q5）· 全样本 N=52 · 点击数值可查来源</div><svg class="bars" id="chartQ5"></svg></div>
+  </div>
+  <div class="concl" data-limits="1">摸底修正了直觉：<button class="pct" data-k="q3_three">51.92%</button> 设仅三天可见、6 条以上置顶共 10 人；<b>但「两者同时」成立的只有 6 人 = 52 人中的 11.54%，其余 46 人 = 88.46%</b>。研究前提不是「仅三天可见」也不是「大量置顶」，而是两者同时；后面以这 6 人为目标组做分组对比。<span class="limbadge">样本量小</span></div>
+  <div class="note">提示：所有带下划虚线的百分比都可以点开，看它来自哪题、分母多少、台账编号与原始转述。</div>
+</section>
+
+<!-- 4 概念透镜 -->
+<section class="panel" id="s4" data-title="概念透镜">
+  <div class="kicker">04 / 概念透镜</div>
+  <h2>分布回答了「是什么」，三个概念回答「为什么」</h2>
+  <p class="lead">按课程第 2 周的「理论四步法」走到第四步：每个概念都要写下它<b>没解释</b>什么。切换三副眼镜，看同一批证据如何被点亮。</p>
+  <div class="lens-bar" id="lensBar"></div>
+  <div class="lensbox">
+    <div class="lenscard" id="lensCard"></div>
+    <div>
+      <div class="evlist"><h3>被这副眼镜点亮的证据（台账可核查）</h3><div id="lensEv"></div></div>
+      <div class="pointer" id="lensPointer"></div>
+    </div>
+  </div>
+  <div class="hint">第 9 周页 33「十周概念总地图」要求期末展示从概念表里选 1–2 个概念；这里用三个，是按「逐层收窄」使用，而非堆概念。</div>
+  <div class="concl" data-limits="5"><b>接下来：</b>P6 用概念看机制，P7 检验「没解释」的缺口，P8 三概念归位。<span class="limbadge">竞争解释未判别</span></div>
+</section>
+
+<!-- 5 机制解释 -->
+<section class="panel" id="s5" data-title="机制解释">
+  <div class="kicker">05 / 机制解释</div>
+  <h2>防御与展演同时成立</h2>
+  <p class="lead">两个分支来自问卷的两条独立跳题路径，条件不同、各 27 人。切换 tab 看同一批人（不同分支）各自怎么说。</p>
+  <div class="tabs" id="branchTabs"></div>
+  <div class="hint" style="background:var(--warn-bg);border-left-color:#FFC107;color:var(--warn)">
+    ⚠ 交互 ②｜<b>两个独立跳题分支</b>：限时可见原因（Q4）与置顶原因（Q7）/ 维护周期（Q8）/ 大量置顶（Q11）各 27 人，条件不同，<b>百分比不可互推</b>。点 <span class="clickable" onclick="go(8)">第 08 节口径备注</span> 看完整说明。
+  </div>
+
+  <div class="branch on" id="branchA">
+    <div class="grid2">
+      <div class="chartbox"><div class="ct">隐私防御｜我不想让你看到什么</div><div class="cs">限时可见原因（Q4）· N=27 · 多选</div><svg class="bars" id="chartQ4"></svg></div>
+      <div class="card">
+        <h3>台账转述</h3>
+        <div class="quote"><b>X02</b>：用三天可见隔开不熟的人，隐藏以往情绪化、随性的内容。</div>
+        <div class="quote"><b>S02</b>：常加实习、社团里刚认识的陌生人，用权限隔开公私生活；置顶放活动汇总与学习资料链接，不在意靠置顶塑造形象。</div>
+        <div class="quote"><b>X01</b>：三天可见防范陌生人翻看过往；置顶是主动保留、希望被他人看见的内容。</div>
+        <div class="note">限时可见原因（Q4）· N=27 · 台账 X01 / X02 / S02</div>
+      </div>
+    </div>
+  </div>
+  <div class="branch" id="branchB">
+    <div class="grid2">
+      <div class="chartbox"><div class="ct">印象展演｜我想让你看到什么</div><div class="cs">置顶内容类型（Q6）/ 置顶原因（Q7）· N=27</div><svg class="bars" id="chartQ6"></svg></div>
+      <div class="card">
+        <h3>台账转述</h3>
+        <div class="quote"><b>P02（公众号观点帖）</b>：以戈夫曼「前台 / 后台」解释——置顶勾勒前台，三天可见过滤后台；打破线性时间序列，用「跳笔」迅速为自己勾勒一幅前台形象画卷。</div>
+        <div class="quote"><b>P01</b>：这类人想让大家看到自己想展示的一面，可能是精装朋友圈，也可能为了纪念有意义的事。</div>
+        <div class="quote"><b>访谈总结</b>：置顶往往是「巅峰作品」「纯炫耀」或「精装的一面」；而「三天可见」如同拉上帷幕。</div>
+        <div class="note">置顶内容类型（Q6）/ 置顶原因（Q7）· N=27 · 台账 X01 / P02</div>
+      </div>
+    </div>
+  </div>
+  <div class="concl" data-limits="4"><b>对应概念：</b>语境崩溃（防御栏）、自我呈现（展演栏）；架构留到 P8，另有工具、跟风等旁支。防御与展演共同指向对「控制感」的掌握——但这里只是<b>共现</b>，不是因果。<span class="limbadge">相关≠因果</span></div>
+</section>
+
+<!-- 6 另一种解释 + 天平 -->
+<section class="panel" id="s6" data-title="另一种解释">
+  <div class="kicker">06 / 另一种解释</div>
+  <h2>置顶更多是给自己留的</h2>
+  <p class="lead">访谈和网帖都在说「橱窗」，问卷里的当事人自己怎么说？</p>
+  <div class="grid2">
+    <div class="chartbox"><div class="ct">图 3｜置顶原因（多选）</div><div class="cs">置顶原因（Q7）· N=27 · 多选，合计大于 100%</div><svg class="bars" id="chartQ7"></svg></div>
+    <div class="card">
+      <h3>「只能留一条」与开放题高频词</h3>
+      <div class="cloud"><span style="font-size:19px">风景照</span><span style="font-size:18px">某次旅游</span><span style="font-size:17.5px">生日记录</span><span style="font-size:17px">宠物</span><span style="font-size:16.5px">第一次</span><span style="font-size:18px">珍视</span><span style="font-size:17.5px">毕业</span></div>
+      <div class="note">开放题（Q9 / Q10）高频词：值得纪念、看着开心</div>
+      <div class="hint" style="margin-bottom:0"><button class="pct" data-k="q8_keep">77.78%</button> 几乎不更换或删除置顶，见置顶维护周期（Q8，N=27）——置顶更像一份不常改动的私人存档。</div>
+      <div class="quote" style="margin-top:14px"><b>第 3 周页 11</b>：「『仅自己可见』成了新后台——发朋友圈不给人看，图什么？（就图『记录』这个动作本身）」</div>
+    </div>
+  </div>
+  <div class="concl" data-limits="5">不是推翻，而是<b>人群分化</b>：自我呈现只覆盖 <button class="pct" data-k="q7_show">37.04%</button> 的「橱窗」用法，更多人把置顶当作<b>对内的数字记忆整理</b>。<span class="limbadge">竞争解释未判别</span></div>
+
+  <h3 style="margin-top:30px">交互 ⑤｜竞争解释天平</h3>
+  <p class="lead" style="margin-bottom:14px">点选证据把它压到某一侧，看天平如何倾斜；终点不是「哪边赢」。</p>
+  <div class="bal">
+    <div class="bh"><b>解释 A｜印象管理与边界防御　vs　解释 B｜数字记忆整理与自我纪念</b><span id="balCount">已选 0 条证据</span></div>
+    <div class="balgrid">
+      <div class="side"><h4>解释 A</h4><div class="sd">适用：把朋友圈当半公共场域、需要管理他人目光的人</div><div id="sideA"></div></div>
+      <div class="balmid">
+        <svg viewBox="0 0 190 150" id="balSvg">
+          <line x1="95" y1="18" x2="95" y2="122" stroke="#4A5568" stroke-width="3"/>
+          <path d="M70 122 L120 122" stroke="#4A5568" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="95" cy="20" r="6" fill="#1E4FA8"/>
+          <g id="beam">
+            <line x1="22" y1="30" x2="168" y2="30" stroke="#1E4FA8" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="22" y1="30" x2="22" y2="62" stroke="#8B97A8" stroke-width="1.5"/>
+            <line x1="168" y1="30" x2="168" y2="62" stroke="#8B97A8" stroke-width="1.5"/>
+            <path d="M6 62 Q22 82 38 62 Z" fill="#E8EFF8" stroke="#1E4FA8" stroke-width="1.5"/>
+            <path d="M152 62 Q168 82 184 62 Z" fill="#E8EFF8" stroke="#1E4FA8" stroke-width="1.5"/>
+            <text x="22" y="76" text-anchor="middle" font-size="11" fill="#0E3F8C" font-weight="700" id="balA">0</text>
+            <text x="168" y="76" text-anchor="middle" font-size="11" fill="#0E3F8C" font-weight="700" id="balB">0</text>
+          </g>
+        </svg>
+        <div class="balres" id="balRes">两侧都还没有证据。试着各点几条。</div>
+      </div>
+      <div class="side"><h4>解释 B</h4><div class="sd">适用：私人存档或随手索引；不判定哪一种是「真相」</div><div id="sideB"></div></div>
+    </div>
+    <div class="note">两条解释并列、都有证据支撑，但缺少判别性证据（如按受众分组看置顶内容）。按第 7 周页 13 的「自我反驳」要求，这里保留「我可能是错的」的口子。</div>
+  </div>
+</section>
+
+<!-- 7 修正后的认识 -->
+<section class="panel" id="s7" data-title="修正后的认识">
+  <div class="kicker">07 / 修正后的认识</div>
+  <h2>保留「展演＋防御」，补上「对内的数字记忆整理」</h2>
+  <p class="lead">三概念各归位后，把现象放回结构里：个人困扰背后，是关系结构被平台功能压缩后的集体应对。</p>
+  <div class="steps">
+    <div class="step"><div class="sn">STEP 01</div><div class="st">好友列表杂糅：老师、父母、实习同事、同学同场</div></div>
+    <div class="step"><div class="sn">STEP 02</div><div class="st">朋友圈从熟人自留地变成半公共场域</div></div>
+    <div class="step"><div class="sn">STEP 03</div><div class="st"><b>两个开关即架构</b>：可见天数、置顶</div></div>
+    <div class="step"><div class="sn">STEP 04</div><div class="st">用户用「限时隐藏＋精选置顶」做边界管理</div></div>
+  </div>
+  <div class="grid2" style="margin-top:20px">
+    <div class="card"><h3>解释 A｜印象管理与边界防御</h3>
+      <p style="font-size:17px;color:var(--slate);margin:0 0 8px">支撑：访谈 X01 / X02 / X03 / S03 提到防范不熟的人、保留想被看见的内容；网帖 P02 援引戈夫曼。</p>
+      <div class="note">适用：把朋友圈当半公共场域、需要管理他人目光的人。</div></div>
+    <div class="card"><h3>解释 B｜数字记忆整理与自我纪念</h3>
+      <p style="font-size:17px;color:var(--slate);margin:0 0 8px">支撑：<button class="pct" data-k="q7_mem">77.78%</button> 因纪念珍藏置顶、<button class="pct" data-k="q8_keep">77.78%</button> 几乎不换置顶、词云集中于风景照与生日。</p>
+      <div class="note">适用：私人存档或随手索引；不判定哪一种是「真相」。</div></div>
+  </div>
+  <div class="concl" data-limits="4"><b>平台的可供性：代码即法律的体现。</b>课件说「三天的可见期是架构」；架构最快、最隐蔽、最难反抗——它不命令你，只是把边界管理压成两次点击。<span class="limbadge">相关≠因果</span></div>
+</section>
+
+<!-- 8 局限 -->
+<section class="panel" id="s8" data-title="局限">
+  <div class="kicker">08 / 局限</div>
+  <h2>本次研究的局限</h2>
+  <p class="lead">按第 7 周页 13 的批判性思维三动作——追问来源、考虑替代解释、自我反驳——把话说在前面。</p>
+  <div id="limList"></div>
+  <div class="hint">局限里出现的三个关键读数也可点开溯源：<button class="pct" data-k="p_one">1.92%</button>（1 人的权重）、<button class="pct" data-k="p_female">84.62%</button>（女性）、<button class="pct" data-k="p_age">98.08%</button>（15–24 岁）。</div>
+  <div class="branchbox">
+    <div class="bb"><b>跳题分支 ①｜限时可见原因（Q4）</b><br>仅三天可见者填写，N=27。回答「为什么设限时可见」，得到的是<b>防御动机</b>。</div>
+    <div class="bb"><b>跳题分支 ②｜置顶原因（Q7）/ 维护周期（Q8）/ 大量置顶（Q11）</b><br>有置顶者填写，N=27。回答「置顶什么、为什么、换不换」，得到的是<b>置顶动机</b>。</div>
+  </div>
+  <div class="hint" style="background:var(--warn-bg);border-left-color:#FFC107;color:var(--warn);margin-top:14px">
+    <b>口径备注：</b>两个分支各 27 人、条件不同，<b>百分比不可互推</b>；可见范围（Q3）、置顶内容数量（Q5）、设置调整（Q12）、他人评价（Q13）为全样本 N=52。多选题合计大于 100%。
+  </div>
+</section>
+
+<!-- 9 结论·透明 -->
+<section class="panel" id="s9" data-title="结论·透明">
+  <div class="kicker">09 / 结论 · 透明</div>
+  <h2>结论与人机分工表</h2>
+  <div class="bigconcl"><small>CONCLUSION</small>「三天可见＋大量置顶」不是矛盾，而是<b style="color:#FFE9A8">隐私防御与印象展演的张力</b>，也是平台架构压缩关系后的<b style="color:#FFE9A8">个人自留地</b>。</div>
+  <h3 style="margin-top:28px">透明｜人机分工表</h3>
+  <p class="lead" style="margin-bottom:14px">按课程的透明、验证、主体性三条，把每个环节和「为什么这么分」都写清楚。</p>
+  <table>
+    <thead><tr><th>环节</th><th>AI 做了什么</th><th>我们做了什么</th><th>为什么这么分</th></tr></thead>
+    <tbody id="divTable"></tbody>
+  </table>
+  <div class="concl" style="margin-top:22px">结构可借，判断是本组专属。<b>谢谢，欢迎提问。</b></div>
+</section>
+
+</div>
+</main>
+
+<!-- 叠加小页面 -->
+<div id="sheet">
+  <div class="sheet-card">
+    <div class="sheet-head"><div class="t" id="sheetTitle"><span>00 / 09</span>封面</div><button class="sheet-x" id="sheetX" title="退出叠加页" aria-label="关闭">×</button></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<!-- 溯源弹层 -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="mh"><b id="mTitle">数据溯源</b><button onclick="closeModal()">×</button></div>
+    <div class="mb" id="mBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 数据 ============ */
+var SECTIONS=["封面","现象与疑问","方法与证据链","现象摸底","概念透镜","机制解释","另一种解释","修正后的认识","局限","结论·透明"];
+
+var EVIDENCE=[
+ {id:"E1",nm:"小问卷（含开放题）",q:"52 份",ds:"本组发放，自愿匿名 · 问卷统计原图 / 问卷总结.docx",yes:"亲手采集"},
+ {id:"E2",nm:"朋友圈主页截图编码",q:"10 张",ds:"组员截取，样本量小，仅作个案备查，不作占比推断 · 台账「朋友圈记录」",yes:"亲手采集"},
+ {id:"E3",nm:"半结构化深度访谈",q:"9 人",ds:"组员真人访谈并逐条转述 · 台账「访谈记录」",yes:"亲手采集"},
+ {id:"E4",nm:"平台公开帖文与评论",q:"6 条",ds:"公众号 2 / 小红书 2 / 微博 2 · 台账「网络搜索记录」含 URL",yes:"公开话语"}
+];
+
+var SRC={
+ q3_three:{t:"51.92%｜设仅三天可见",q:"朋友圈可见范围（Q3）",n:"N=52（全样本）",src:"问卷统计原图 · 图 1",qt:"可见范围分布中占比最高的一项；合计 100%。",note:"全样本口径，可与置顶内容数量（Q5）等全样本题同口径比较。"},
+ q3_all:{t:"26.92%｜全部可见",q:"朋友圈可见范围（Q3）",n:"N=52（全样本）",src:"问卷统计原图 · 图 1",qt:"第二高的可见范围设置。",note:"全样本口径。"},
+ q3_half:{t:"15.38%｜仅半年可见",q:"朋友圈可见范围（Q3）",n:"N=52（全样本）",src:"问卷统计原图 · 图 1",qt:"第 3 周页 19 所说的「时限策略」之一。",note:"全样本口径。"},
+ q3_month:{t:"5.77%｜仅一个月可见",q:"朋友圈可见范围（Q3）",n:"N=52（全样本）",src:"问卷统计原图 · 图 1",qt:"受访者 X03 认为「三天太短、半年太长，一个月合适」。",note:"全样本口径。"},
+ q3_off:{t:"0%｜完全关闭",q:"朋友圈可见范围（Q3）",n:"N=52（全样本）",src:"问卷统计原图 · 图 1",qt:"限时可见是主流，完全关闭为零。",note:"全样本口径。"},
+ q5_none:{t:"48.08%｜没有置顶",q:"置顶内容数量（Q5）",n:"N=52（全样本）",src:"问卷统计原图 · 图 2",qt:"近半没有置顶，是「一堆置顶并非普遍现象」的直接依据。",note:"全样本口径。"},
+ q5_12:{t:"7.69%｜1–2 条",q:"置顶内容数量（Q5）",n:"N=52（全样本）",src:"问卷统计原图 · 图 2",qt:"4 人，置顶量最少的区间。",note:"全样本口径。"},
+ q5_35:{t:"25.00%｜3–5 条",q:"置顶内容数量（Q5）",n:"N=52（全样本）",src:"问卷统计原图 · 图 2",qt:"13 人，有置顶者中最常见的区间。",note:"全样本口径。"},
+ q5_610:{t:"3.85%｜6–10 条",q:"置顶内容数量（Q5）",n:"N=52（全样本）",src:"问卷统计原图 · 图 2",qt:"2 人；与 10 条以上合计 10 人，是「大量置顶」组。",note:"全样本口径。"},
+ q5_10p:{t:"15.38%｜10 条以上",q:"置顶内容数量（Q5）",n:"N=52（全样本）",src:"问卷统计原图 · 图 2",qt:"8 人，重度置顶者；台账「朋友圈记录」中 P01/P03 为 10 条、P04 为 68 条、N03 为 16 条等个案可备查，但不作占比推断。",note:"全样本口径；截图样本量小，仅作个案备查。"},
+ q11_heavy:{t:"33.33%｜经常或一直「大量置顶＋收紧权限」",q:"大量置顶与收紧权限（Q11，有置顶者分支）",n:"N=27（跳题分支）",src:"问卷 Q11 · 由两个相邻选项人工加总 (5+4)/27",qt:"全篇唯一人工加总的百分比；说明「三天可见＋一堆置顶」是重度使用者特征。",note:"⚠ 与限时可见原因（Q4）是另一个独立跳题分支，两者百分比不可互推。"},
+ q4_stranger:{t:"70.37%｜不想旧动态被陌生人或半熟的人翻看",q:"设置限时可见的原因（Q4，多选）",n:"N=27（跳题分支①）",src:"问卷 Q4 · 台账 X01 / X02 / S02",qt:"X02：用三天可见隔开不熟的人，隐藏以往情绪化、随性的内容；S02：常加实习、社团刚认识的陌生人。",note:"⚠ 限时可见原因（Q4）与置顶原因（Q7）/ 维护周期（Q8）/ 大量置顶（Q11）是两个独立跳题分支，各 27 人、条件不同，百分比不可互推。多选合计大于 100%。"},
+ q4_priv:{t:"59.26%｜保护隐私",q:"设置限时可见的原因（Q4，多选）",n:"N=27（跳题分支①）",src:"问卷 Q4",qt:"防御动机的第二项。",note:"多选合计大于 100%。"},
+ q4_press:{t:"48.15%｜减少社交压力",q:"设置限时可见的原因（Q4，多选）",n:"N=27（跳题分支①）",src:"问卷 Q4",qt:"防御动机的第三项。",note:"多选合计大于 100%。"},
+ q4_old:{t:"37.04%｜不想被翻旧账",q:"设置限时可见的原因（Q4，多选）",n:"N=27（跳题分支①）",src:"问卷 Q4 · 网帖 S01",qt:"S01（微博）：不希望早年情绪化、深夜 emo 的旧动态被新添加的好友「考古翻出」。",note:"多选合计大于 100%。"},
+ q6_life:{t:"66.67%｜置顶内容有关个人生活记录",q:"置顶内容类型与原因（Q6 / Q7，置顶分支）",n:"N=27（跳题分支②）",src:"问卷 Q6 / Q7",qt:"你改完后的 PPT 右栏主数字：置顶更多指向生活记录，而非单一人设展演。",note:"⚠ 与限时可见原因（Q4）分支条件不同，百分比不可互推。"},
+ q6_anniv:{t:"48.15%｜重要纪念日或成就",q:"置顶内容类型与原因（Q6 / Q7，置顶分支）",n:"N=27（跳题分支②）",src:"问卷 Q6 / Q7",qt:"置顶内容类型之一。",note:"跳题分支口径。"},
+ q6_hobby:{t:"40.74%｜兴趣爱好展示",q:"置顶内容类型与原因（Q6 / Q7，置顶分支）",n:"N=27（跳题分支②）",src:"问卷 Q6 / Q7",qt:"置顶内容类型之一。",note:"跳题分支口径。"},
+ q7_mem:{t:"77.78%｜纪念、珍藏意义",q:"置顶原因（Q7，多选）",n:"N=27（跳题分支②）",src:"问卷 Q7 · 图 3",qt:"置顶原因中最高的一项；与置顶维护周期（Q8）「几乎不更换」呼应，指向对内的数字记忆整理。",note:"⚠ 多选题合计大于 100%；与限时可见原因（Q4）分支不可互推。"},
+ q7_show:{t:"37.04%｜人设展演",q:"置顶原因（Q7，多选）",n:"N=27（跳题分支②）",src:"问卷 Q7 · 图 3",qt:"自我呈现（戈夫曼）只覆盖 37.04% 的「橱窗」用法，是「人群分化」的关键读数。",note:"多选题合计大于 100%。"},
+ q7_same:{t:"25.93%｜与同好交流",q:"置顶原因（Q7，多选）",n:"N=27（跳题分支②）",src:"问卷 Q7 · 图 3",qt:"置顶原因第三项。",note:"多选题合计大于 100%。"},
+ q7_self:{t:"3.70%｜自我激励",q:"置顶原因（Q7，多选）",n:"N=27（跳题分支②）",src:"问卷 Q7 · 图 3",qt:"低频动机。",note:"多选题合计大于 100%。"},
+ q7_int:{t:"3.70%｜利益需求",q:"置顶原因（Q7，多选）",n:"N=27（跳题分支②）",src:"问卷 Q7 · 图 3",qt:"低频动机。",note:"多选题合计大于 100%。"},
+ q7_tool:{t:"0%｜方便寻找使用",q:"置顶原因（Q7，多选）",n:"N=27（跳题分支②）",src:"问卷 Q7 · 图 3",qt:"问卷里为 0，但访谈 S02 明确把置顶放学习资料链接——问卷与访谈在此处构成一处值得追问的张力。",note:"多选题合计大于 100%；问卷分布不推出动机，两条证据链互不转述。"},
+ q8_keep:{t:"77.78%｜几乎不更换或删除置顶",q:"置顶维护周期（Q8）",n:"N=27（跳题分支②）",src:"问卷 Q8",qt:"置顶更像一份不常改动的私人存档，而非持续更新的橱窗。",note:"跳题分支口径。"},
+ p_one:{t:"1.92%｜1 人的权重",q:"全样本换算（Q3–Q13）",n:"N=52",src:"问卷统计原图",qt:"1 ÷ 52 = 1.92%；一人变动就改写读数，百分比只作趋势描述。",note:"对应局限 1｜样本量小。"},
+ p_female:{t:"84.62%｜女性",q:"样本构成（全样本）",n:"N=52",src:"问卷统计原图",qt:"样本同质加自选择，填答者本就对「三天可见」更敏感，不设限者缺席。",note:"对应局限 2｜样本同质＋自选择。"},
+ p_age:{t:"98.08%｜15–24 岁",q:"样本构成（全样本）",n:"N=52",src:"问卷统计原图",qt:"同城同校、年龄段集中；未做年级交叉，只作后续假设。",note:"对应局限 2；第 8 周页 25 要求记录性别、家乡类型、父母教育作为交叉分析钥匙。"}
+};
+
+var CHART={
+ q3:{el:"chartQ3",rows:[["仅三天可见",51.92,"q3_three"],["全部可见",26.92,"q3_all"],["仅半年可见",15.38,"q3_half"],["仅一个月可见",5.77,"q3_month"],["完全关闭",0,"q3_off"]],max:60},
+ q5:{el:"chartQ5",rows:[["没有置顶",48.08,"q5_none"],["1–2 条",7.69,"q5_12"],["3–5 条",25.00,"q5_35"],["6–10 条",3.85,"q5_610"],["10 条以上",15.38,"q5_10p"]],max:60},
+ q4:{el:"chartQ4",rows:[["怕被陌生人翻看",70.37,"q4_stranger"],["保护隐私",59.26,"q4_priv"],["减少社交压力",48.15,"q4_press"],["不想被翻旧账",37.04,"q4_old"]],max:80},
+ q6:{el:"chartQ6",rows:[["个人生活记录",66.67,"q6_life"],["纪念日或成就",48.15,"q6_anniv"],["兴趣爱好展示",40.74,"q6_hobby"]],max:80},
+ q7:{el:"chartQ7",rows:[["纪念、珍藏意义",77.78,"q7_mem"],["人设展演",37.04,"q7_show"],["与同好交流",25.93,"q7_same"],["自我激励",3.70,"q7_self"],["利益需求",3.70,"q7_int"],["方便寻找使用",0,"q7_tool"]],max:90}
+};
+
+var LENSES=[
+ {name:"自我呈现",sub:"戈夫曼拟剧论：前台 / 后台　·　第 3 周页 6 / 9 / 12",
+  exp:"朋友圈是「前台」，置顶像舞台布景，三天可见像拉上帷幕，把不够完美的后台收起来。",
+  gap:"没解释：有人只放学习资料、不在意别人怎么看",
+  ptr:"→ P7 检验（另一种解释）",src:"来源：课程概念工具箱；台账网帖 P02",
+  ev:[["P02","精心勾勒的前台形象与展演空间：三天可见不失为一种自我隐藏，置顶则更像是大方呈现镜像自我……正如戈夫曼所说，社会生活分为前台和后台。"],
+      ["X01","三天可见防范陌生人翻看过往；置顶是主动保留、希望被他人看见的内容。"],
+      ["P01","这类人想让大家看到自己想展示的一面，可能是精装朋友圈，也可能为了纪念有意义的事。"],
+      ["置顶原因（Q7）","人设展演 37.04%——概念只能覆盖这一部分「橱窗」用法。"],
+      ["课件","第 3 周页 9：前后台不是地点，是观众在场与否的关系状态。"]]},
+ {name:"语境崩溃",sub:"第 3 周页 18 · 时限与分区策略（Marwick & boyd 2011）",
+  exp:"老师、父母、实习同事挤在同一列表；用「三天可见」的<b>时限策略</b>做受众隔离，隔开不熟的人。",
+  gap:"没解释：置顶为何反而不隔离",
+  ptr:"→ P6 防御栏检验",src:"来源：访谈 X01 / X02 / S02；限时可见原因（Q4）",
+  ev:[["X02","用三天可见隔开不熟的人，隐藏以往情绪化、随性的内容。"],
+      ["S02","常加实习、社团里刚认识的陌生人，用权限隔开公私生活；置顶放活动汇总、学习资料链接。"],
+      ["限时可见原因（Q4）","70.37% 不想旧动态被陌生人或半熟的人翻看。"],
+      ["N01","分组屏蔽的人看到的是一条线，容易被察觉；改成「三天可见＋置顶」更礼貌，别人压根发现不了被屏蔽。"],
+      ["课件","第 3 周页 19 列「时限策略：三天可见、半年可见——让旧表演自动下架」「分区策略：分组可见」；页 23「微信的骑墙……把崩溃的处理成本转嫁给用户」。"],
+      ["课件","第 3 周页 17「想象的受众」：用户并不确知谁在看，只能凭想象管理表演。"]]},
+ {name:"代码即法律",sub:"架构 · 第 9 周页 21（莱斯格）",
+  exp:"课件说「三天的可见期是架构」；「可见天数」＋「置顶」把逐个分组压成两次点击。",
+  gap:"没解释：架构只给可能性",
+  ptr:"→ P8 递进链检验",src:"来源：访谈 P02「不用一个个隐藏」；网帖 N01",
+  ev:[["课件","第 9 周页 21：三天的可见期是架构；架构 / 代码最快、最隐蔽、最难反抗。"],
+      ["P02","仅三天可见可以有效保持神秘感，还不用一个个隐藏。"],
+      ["访谈总结","微信推出的「可见天数设置」与「置顶」极大降低了用户的社交管理成本；无需繁琐分组和拉黑，动动手指就能完成精装修与断舍离。"],
+      ["N01","被屏蔽的人看到的是「朋友圈仅三天可见」，不是一条线——架构悄悄掩盖了分区操作。"],
+      ["课件","第 9 周页 33「十周概念总地图」：期末展示『理论对接』页，从这张表里选 1–2 个概念——别贪多。"]]}
+];
+
+var BAL={
+ A:[["X01 / X02","访谈：防范不熟的人、隐藏情绪化旧内容"],["S02","访谈：权限隔开公私生活"],["P02","网帖：戈夫曼前台 / 后台"],["限时可见原因（Q4）","问卷：70.37% 不想被陌生人翻看"],["置顶原因（Q7）","问卷：37.04% 人设展演"]],
+ B:[["置顶原因（Q7）","问卷：77.78% 因纪念珍藏置顶"],["置顶维护周期（Q8）","问卷：77.78% 几乎不换置顶"],["开放题（Q9 / Q10）","开放题：风景照、生日、值得纪念"],["S01","访谈：置顶只留对自己有意义的瞬间，供自己回忆翻看"],["课件","第 3 周页 11：就图「记录」这个动作本身"]]
+};
+
+var LIMITS=[
+ ["样本量小","52 份问卷 / 9 人访谈 / 10 张截图；1 人即 1.92%，一人变动就改写读数，百分比只作趋势描述。","1"],
+ ["样本同质＋自选择","女 84.62%、15–24 岁 98.08%、同城同校；填答者本就对「三天可见」更敏感，不设限者缺席。","2"],
+ ["截图只见前台","只能看到设置结果与置顶内容，看不到分组屏蔽、是否手动挑选与更换历史；「防御／展演」都是由痕迹反推，无法直接验证。","3"],
+ ["相关不等于因果","无对照、无操纵、无时间序列；只能说开关与动机共现，不能说「设三天可见导致…」。「选择性暴露」是描述性概括，不是因果机制。","4"],
+ ["竞争解释未判别，反例检验偏弱","两种解释并列，却没有判别性证据（如按受众分组看置顶内容）；初始判断本就三方面并列、天然兼容新证据，最终「保留并补一面」，原判断未承受被推翻的风险。","5"]
+];
+
+var DIVISION=[
+ ["选题","未参与","凭兴趣与好奇定题","好奇与可行性只有人知道"],
+ ["大纲","产出结构初稿","删万金油，填入本组研究","结构可借，判断是本组专属"],
+ ["问卷","产出初步问卷","删冗杂、补讨论、优化题项","模板偏通用，需贴合主题"],
+ ["访谈大纲","产出问题大纲","筛选并随回答临场调整","AI 语言死板，需临场应变"]
+];
+
+
+
+/* ============ 通用 ============ */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(t._tm);t._tm=setTimeout(function(){t.classList.remove("on")},2200)}
+function go(i){var s=$("s"+i);if(s)s.scrollIntoView({behavior:"smooth",block:"start"})}
+
+/* ============ 星图导航：不规则折线星座 + 叠加小页面 ============ */
+var LEVELS=[
+ {fill:"#4E709F",edge:"#8FA8C8",R:10,type:"cross",lab:"#9FB8D8",glow:null},
+ {fill:"#8FC0F5",edge:"#DCEBFF",R:13,type:"cross",lab:"#D6E8FF",glow:"rgba(143,192,245,.30)"},
+ {fill:"#FFD86B",edge:"#FFF3CF",R:17,type:"rice", lab:"#FFF3CF",glow:"rgba(255,216,107,.40)"}
+];
+/* 重要度：米字亮金＝核心论证（03–07）；十字亮蓝＝支撑收尾（02/08/09）；十字暗蓝＝起点铺垫（00/01） */
+var IMPORTANCE=[0,0,1,2,2,2,2,2,1,1];
+var POS=[
+ [110,568,"right"],[246,458,"right"],[372,536,"bottom"],[500,388,"top"],[634,278,"top"],
+ [756,372,"bottom"],[884,244,"top"],[1004,340,"right"],[1090,486,"left"],[950,592,"left"]
+];
+var DECO=[[60,140],[180,90],[300,180],[420,80],[560,140],[700,90],[820,160],[960,100],[1130,180],
+ [80,320],[210,270],[330,330],[460,270],[600,380],[720,480],[840,420],[960,470],[1120,380],
+ [160,640],[400,650],[680,640],[860,650],[1130,640],[520,180],[1020,600]];
+function starPath(x,y,R,type){
+  var n=type==="rice"?8:4, inner=type==="rice"?R*0.40:R*0.22, pts=[];
+  for(var k=0;k<n*2;k++){
+    var a=-Math.PI/2+k*Math.PI/n, rr=(k%2===0)?R:inner;
+    pts.push((x+rr*Math.cos(a)).toFixed(1)+","+(y+rr*Math.sin(a)).toFixed(1));
+  }
+  return "M"+pts.join("L")+"Z";
+}
+function buildMap(){
+  var W=1200,H=720,o="";
+  o+="<svg viewBox='0 0 "+W+" "+H+"' preserveAspectRatio='xMidYMid meet' role='img' aria-label='调研星图'>";
+  o+="<defs><linearGradient id='lg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#4E709F'/><stop offset='.55' stop-color='#8FC0F5'/><stop offset='1' stop-color='#FFD86B'/></linearGradient>";
+  o+="<radialGradient id='gl'><stop offset='0' stop-color='#FFD86B' stop-opacity='.5'/><stop offset='1' stop-color='#FFD86B' stop-opacity='0'/></radialGradient></defs>";
+  DECO.forEach(function(d,i){
+    o+="<circle cx='"+d[0]+"' cy='"+d[1]+"' r='"+(i%5===0?1.9:1.1)+"' fill='#CFE2FF' opacity='"+(0.16+(i%4)*0.09).toFixed(2)+"'/>";
+  });
+  var pp=POS.map(function(q){return q[0]+","+q[1]}).join(" ");
+  o+="<polyline points='"+pp+"' fill='none' stroke='url(#lg)' stroke-width='9' opacity='.09' stroke-linejoin='round'/>";
+  o+="<polyline points='"+pp+"' fill='none' stroke='url(#lg)' stroke-width='2' opacity='.72' stroke-dasharray='4 9' stroke-linejoin='round'/>";
+  POS.forEach(function(q,i){
+    var L=LEVELS[IMPORTANCE[i]],side=q[2],x=q[0],y=q[1],lx,ly,anc;
+    if(side==="right"){lx=x+30;ly=y+5;anc="start"}
+    else if(side==="left"){lx=x-30;ly=y+5;anc="end"}
+    else if(side==="top"){lx=x;ly=y-L.R-17;anc="middle"}
+    else {lx=x;ly=y+L.R+25;anc="middle"}
+    o+="<g class='star-hit' data-i='"+i+"' tabindex='0' role='button' aria-label='"+esc(SECTIONS[i])+"'>";
+    if(L.glow)o+="<circle cx='"+x+"' cy='"+y+"' r='"+(L.R*2.7)+"' fill='url(#gl)' opacity='.6'/>";
+    o+="<circle class='halo' cx='"+x+"' cy='"+y+"' r='"+(L.R+13)+"' fill='none' stroke='"+L.edge+"' stroke-width='1.4' stroke-dasharray='3 5'/>";
+    o+="<path class='star' d='"+starPath(x,y,L.R,L.type)+"' fill='"+L.fill+"' stroke='"+L.edge+"' stroke-width='1.2' stroke-linejoin='round'/>";
+    o+="<circle cx='"+x+"' cy='"+y+"' r='34' fill='transparent'/>";
+    o+="<text x='"+lx+"' y='"+ly+"' text-anchor='"+anc+"' class='st-lab' fill='"+L.lab+"'><tspan class='st-ix' fill='"+L.edge+"'>"+String(i).padStart(2,"0")+"</tspan>　"+esc(SECTIONS[i])+"</text>";
+    o+="</g>";
+  });
+  o+="</svg>";
+  $("mapCanvas").innerHTML=o;
+  $("mapCanvas").querySelectorAll(".star-hit").forEach(function(g){
+    g.onclick=function(){openSheet(+g.dataset.i)};
+    g.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openSheet(+g.dataset.i)}};
+  });
+}
+buildMap();
+
+var current=-1,sheetOpen=false;
+function startExplore(){
+  $("coverPage").classList.remove("on");$("mapPage").classList.add("on");
+  toast("点任一颗星，在星图上叠加对应页面");
+}
+function backCover(){closeSheet();$("mapPage").classList.remove("on");$("coverPage").classList.add("on")}
+function openSheet(i){
+  i=Math.max(0,Math.min(9,i));
+  if(sheetOpen)closeSheet(false);
+  $("sheetBody").appendChild($("s"+i));
+  $("sheetTitle").innerHTML="<span>"+String(i).padStart(2,"0")+" / 09</span>"+esc(SECTIONS[i]);
+  $("sheet").classList.add("on");
+  $("sheetBody").scrollTo({top:0,behavior:"auto"});
+  document.body.classList.add("sheet-open");
+  current=i;sheetOpen=true;
+}
+function closeSheet(reset){
+  if(!sheetOpen)return;
+  var sec=$("sheetBody").querySelector("section.panel");
+  if(sec)(current===0?$("coverPage"):$("panels")).appendChild(sec);
+  $("sheet").classList.remove("on");
+  document.body.classList.remove("sheet-open");
+  sheetOpen=false;
+  if(reset!==false)current=-1;
+}
+$("sheetX").onclick=function(){closeSheet()};
+$("sheet").onclick=function(e){if(e.target===this)closeSheet()};
+function go(i){
+  if(!$("mapPage").classList.contains("on")){$("coverPage").classList.remove("on");$("mapPage").classList.add("on")}
+  openSheet(i);
+}
+
+/* 证据链 */
+$("evList").innerHTML=EVIDENCE.map(function(e){
+  return "<div class='ev'><div class='id'>"+e.id+"</div><div><div class='nm'>"+esc(e.nm)+"</div><div class='ds'>"+esc(e.ds)+"</div></div>"+
+    "<div><div class='qt'>"+esc(e.q)+"</div><div class='qn'>"+esc(e.yes)+"</div></div></div>";
+}).join("");
+
+/* SVG 条形图 */
+function drawBars(k){
+  var c=CHART[k],rows=c.rows,max=c.max;
+  var W=460,left=132,right=72,top=8,bh=34,gap=12,H=top+rows.length*(bh+gap)+30;
+  var bw=W-left-right,s="";
+  for(var v=0;v<=max;v+=20){
+    var x=left+bw*v/max;
+    s+="<line class='gd' x1='"+x+"' y1='"+top+"' x2='"+x+"' y2='"+(H-24)+"'/>";
+    s+="<text x='"+x+"' y='"+(H-8)+"' text-anchor='middle' font-size='16' fill='#8B97A8'>"+v+"</text>";
+  }
+  s+="<line class='axis' x1='"+left+"' y1='"+top+"' x2='"+left+"' y2='"+(H-24)+"'/>";
+  rows.forEach(function(r,i){
+    var y=top+i*(bh+gap)+4,w=bw*(r[1]/max);
+    s+="<text class='lbl' x='"+(left-10)+"' y='"+(y+bh/2+4)+"' text-anchor='end'>"+esc(r[0])+"</text>";
+    s+="<rect class='bar"+(i>0?" alt":"")+"' x='"+left+"' y='"+y+"' width='"+Math.max(w,0.5)+"' height='"+bh+"'/>";
+    s+="<text class='val' data-k='"+r[2]+"' x='"+(left+Math.max(w,0.5)+7)+"' y='"+(y+bh/2+4)+"'>"+r[1].toFixed(2)+"%</text>";
+  });
+  var el=$(c.el);el.setAttribute("viewBox","0 0 "+W+" "+H);el.innerHTML=s;
+  el.querySelectorAll(".val").forEach(function(t){t.onclick=function(){openModal(t.dataset.k)}});
+}
+["q3","q5","q4","q6","q7"].forEach(drawBars);
+
+/* 溯源弹层 */
+function openModal(k){
+  var d=SRC[k];if(!d){toast("暂无溯源信息");return}
+  $("mTitle").textContent=d.t;
+  $("mBody").innerHTML=
+    "<div class='mrow'><div class='k'>来自哪题</div><div class='v'>"+esc(d.q)+"</div></div>"+
+    "<div class='mrow'><div class='k'>有效填答</div><div class='v'>"+esc(d.n)+"</div></div>"+
+    "<div class='mrow'><div class='k'>可核查位置</div><div class='v'>"+esc(d.src)+"</div></div>"+
+    "<div class='mrow'><div class='k'>原始转述</div><div class='v q'>"+esc(d.qt)+"</div></div>"+
+    "<div class='mwarn'>口径 / 注意："+esc(d.note)+"</div>";
+  $("overlay").classList.add("on");
+}
+function closeModal(){$("overlay").classList.remove("on")}
+$("overlay").onclick=function(e){if(e.target===this)closeModal()};
+document.addEventListener("click",function(e){
+  var b=e.target.closest(".pct");if(b)openModal(b.dataset.k);
+});
+
+/* ============ 交互① 模拟器 ============ */
+var VIS=[
+ {k:"all",n:"全部可见",pct:26.92,days:99999,line:"对朋友展示全部内容"},
+ {k:"half",n:"仅半年可见",pct:15.38,days:180,line:"仅对朋友展示最近半年的内容"},
+ {k:"month",n:"仅一个月可见",pct:5.77,days:30,line:"仅对朋友展示最近一个月的内容"},
+ {k:"three",n:"仅三天可见",pct:51.92,days:3,line:"仅对朋友展示最近三天的内容"}
+];
+var WHO=[
+ {k:"friend",n:"亲密好友",cap:"同一列表、不同观众：他能看到你允许的全部。<b>语境崩溃</b>说的是老师、父母、实习同事挤在同一个列表里，而不是好友之间。"},
+ {k:"intern",n:"刚加的实习同事",cap:"半熟人不翻旧账：时限策略正好把他挡在旧动态之外，而置顶仍留在入口——<b>防御与展演同时成立</b>。"},
+ {k:"stranger",n:"刚加的陌生人",cap:"刚加的好友也在同一列表，看不到过去却看得到精选。<b>这正是语境崩溃</b>：一个我，多个舞台；平台却只给了两个开关。"}
+];
+var PINITEMS=["毕业照","一次旅行","获奖截图","日程表","某句想记住的话","学习资料链接","宠物","生日记录","摄影作品","一次出游","活动汇总","收藏爱好"];
+var FEED=[["今天",1,"一条随手发的动态"],["昨天",2,"一条随手发的动态"],["3 天前",3,"一条随手发的动态"],["15 天前",15,"一条随手发的动态"],["8 个月前",240,"毕业那年的九宫格"],["2 年前",730,"深夜 emo 的旧动态"]];
+var vis="three",who="friend",pin=0;
+(function(){
+  $("segVis").innerHTML=VIS.map(function(v){return "<button data-v='"+v.k+"'>"+v.n+"</button>"}).join("");
+  $("segWho").innerHTML=WHO.map(function(w){return "<button data-w='"+w.k+"'>"+w.n+"</button>"}).join("");
+  $("segVis").querySelectorAll("button").forEach(function(b){b.onclick=function(){vis=b.dataset.v;renderSim()}});
+  $("segWho").querySelectorAll("button").forEach(function(b){b.onclick=function(){who=b.dataset.w;renderSim()}});
+  $("rngPin").oninput=function(){pin=+this.value;renderSim()};
+})();
+var PINBUCKETS=[
+ {n:"没有置顶",pct:"48.08%",key:"q5_none",show:0,label:"0"},
+ {n:"1–2 条",pct:"7.69%",key:"q5_12",show:2,label:"1–2 条"},
+ {n:"3–5 条",pct:"25.00%",key:"q5_35",show:3,label:"3–5 条"},
+ {n:"6–10 条",pct:"3.85%",key:"q5_610",show:6,label:"6–10 条"},
+ {n:"10 条以上",pct:"15.38%",key:"q5_10p",show:10,label:"10 条以上"}
+];
+var CROSS=[
+ [11,2,8,2,4],
+ [10,0,3,0,1],
+ [2,2,1,0,3],
+ [2,0,1,0,0]
+];
+var VISI={three:0,all:1,half:2,month:3};
+function renderSim(){
+  var v=VIS.filter(function(x){return x.k===vis})[0],w=WHO.filter(function(x){return x.k===who})[0],b=PINBUCKETS[pin];
+  $("segVis").querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.dataset.v===vis)});
+  $("segWho").querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.dataset.w===who)});
+  $("pinNum").textContent=b.label;$("whoBadge").textContent=w.n;$("pline").textContent=v.line;
+  $("pinTicks").querySelectorAll("span").forEach(function(x,i){x.classList.toggle("on",i===pin)});
+  $("pinZone").innerHTML=b.show===0?"<div class='empty'>（没有置顶）</div>":
+    PINITEMS.slice(0,Math.min(b.show,6)).map(function(x){return "<span>"+esc(x)+"</span>"}).join("")+
+    (b.show>6?"<span class='more'>＋"+(b.show-6)+" 条</span>":"");
+  $("feed").innerHTML=FEED.map(function(f){
+    var ok=f[1]<=v.days;
+    return "<div class='r"+(ok?"":" dim")+"'><span>"+f[0]+"</span>"+(ok?esc(f[2]):"已超出可见窗口")+"</div>";
+  }).join("")+(v.k==="three"?"<div class='blank'>—— 一条横线 ——</div>":"");
+  var hit=CROSS[VISI[vis]][pin];
+  var pc=hit===0?"0":(hit/52*100).toFixed(2);
+  $("simStat").innerHTML="当前组合命中真实数据：<br>· 可见范围「<b>"+v.n+"</b>」× 置顶「<b>"+b.n+"</b>」＝ 52 人中的 <b>"+hit+" 人</b><br>"+
+    "· 这一组合占总人数的 <b>"+pc+"%</b>";
+  $("viewCap").innerHTML="<b>访客视角：</b>"+w.cap;
+}
+renderSim();
+
+/* ============ 交互③ 概念透镜 ============ */
+var lens=0;
+(function(){
+  $("lensBar").innerHTML=LENSES.map(function(l,i){return "<button data-l='"+i+"'>"+esc(l.name)+"</button>"}).join("");
+  $("lensBar").querySelectorAll("button").forEach(function(b){b.onclick=function(){lens=+b.dataset.l;renderLens()}});
+})();
+function renderLens(){
+  var l=LENSES[lens];
+  $("lensBar").querySelectorAll("button").forEach(function(b,i){b.classList.toggle("on",i===lens)});
+  $("lensCard").innerHTML="<div class='lt'>"+esc(l.name)+"</div><div class='ls'>"+esc(l.sub)+"</div>"+
+    "<div class='row'><b>解释了：</b>"+l.exp+"</div>"+
+    "<div class='row gap'><b>"+esc(l.gap)+"</b></div>"+
+    "<div class='note'>"+esc(l.src)+"</div>";
+  $("lensEv").innerHTML=l.ev.map(function(e){return "<div class='evi'><span class='code'>"+esc(e[0])+"</span><span class='txt'>"+esc(e[1])+"</span></div>"}).join("");
+  $("lensPointer").innerHTML="没解释的缺口 "+esc(l.ptr)+"　｜　理论四步法第四步：边界（这个理论漏了什么？）";
+}
+renderLens();
+
+/* ============ 交互② 分支切换 ============ */
+(function(){
+  var t=$("branchTabs");
+  t.innerHTML="<button data-b='A' class='on'>分支 A｜限时可见原因（Q4）· N=27</button><button data-b='B'>分支 B｜置顶内容类型与原因（Q6 / Q7）· N=27</button><button data-b='N'>⚠ 为什么不可互推</button>";
+  t.querySelectorAll("button").forEach(function(b){b.onclick=function(){
+    if(b.dataset.b==="N"){go(8);toast("已跳到「局限」的口径备注");return}
+    t.querySelectorAll("button").forEach(function(x){x.classList.remove("on")});b.classList.add("on");
+    $("branchA").classList.toggle("on",b.dataset.b==="A");$("branchB").classList.toggle("on",b.dataset.b==="B");
+  }});
+})();
+
+/* ============ 交互⑤ 天平 ============ */
+var score={A:0,B:0};
+(function(){
+  ["A","B"].forEach(function(s){
+    $("side"+s).innerHTML=BAL[s].map(function(c,i){
+      return "<button class='chip' data-s='"+s+"' data-i='"+i+"'><b>"+esc(c[0])+"</b>　"+esc(c[1])+"</button>";
+    }).join("");
+  });
+  document.querySelectorAll(".chip").forEach(function(c){c.onclick=function(){
+    var s=c.dataset.s,on=c.classList.toggle("on");score[s]+=on?1:-1;renderBal();
+  }});
+})();
+function renderBal(){
+  var a=score.A,b=score.B,d=b-a;
+  var ang=Math.max(-15,Math.min(15,d*2.6));
+  $("balSvg").querySelector("#beam").setAttribute("transform","rotate("+ang+" 95 30)");
+  $("balA").textContent=a;$("balB").textContent=b;
+  $("balCount").textContent="已选 "+(a+b)+" 条证据（A "+a+" / B "+b+"）";
+  var r;
+  if(a+b===0)r="两侧都还没有证据。试着各点几条。";
+  else if(Math.abs(d)<=1)r="两侧势均力敌——这正是本组的结论：<b>两种解释并列，不判定真相</b>。";
+  else r="目前"+(d>0?"解释 B":"解释 A")+"证据更多，但缺少判别性证据，仍不能判定哪一种是「真相」。<b>不判定</b>是方法上的自觉，不是回避。";
+  $("balRes").innerHTML=r;
+}
+renderBal();
+
+/* ============ 交互⑥ 局限 ============ */
+$("limList").innerHTML=LIMITS.map(function(l){
+  return "<div class='lim' id='lim"+l[2]+"'><div class='n'>"+l[2]+"</div><div><h4>"+esc(l[0])+"</h4><p>"+esc(l[1])+"</p></div></div>";
+}).join("");
+document.querySelectorAll(".limbadge").forEach(function(b){b.style.cursor="pointer";b.onclick=function(){
+  var id=this.parentNode.dataset.limits,el=$("lim"+id);
+  go(8);setTimeout(function(){el.classList.add("flash");setTimeout(function(){el.classList.remove("flash")},1600)},600);
+}});
+$("btnLimits").onclick=function(){
+  var on=document.body.classList.toggle("limits-on");this.classList.toggle("on",on);
+  toast(on?"局限标记已开启：结论右上出现角标，点角标可跳到对应局限":"局限标记已关闭");
+};
+
+/* 分工表 */
+$("divTable").innerHTML=DIVISION.map(function(r){return "<tr>"+r.map(function(c){return "<td>"+esc(c)+"</td>"}).join("")+"</tr>"}).join("");
+
+/* 玩法说明 */
+$("btnHelp").onclick=function(){
+  $("mTitle").textContent="玩法说明 · 6 个交互点";
+  $("mBody").innerHTML=
+   "<div class='mrow'><div class='k'>星座导航</div><div class='v'>封面点「开始探索」进入星图：一条不规则折线按研究顺序串起 10 颗星。米字亮金＝核心论证 5 页，十字亮蓝＝支撑收尾，十字暗蓝＝起点铺垫；点星星在当前页叠加对应小页面，右上角 × 退出</div></div>"+
+   "<div class='mrow'><div class='k'>① 模拟器</div><div class='v'>第 03 节：在 5 档置顶轴（0 / 1–2 / 3–5 / 6–10 / 10 条以上）与四档可见范围间切换，看当前组合在 52 人中有几人、谁能看到什么</div></div>"+
+   "<div class='mrow'><div class='k'>② 分支切换</div><div class='v'>第 05 节：限时可见原因（Q4）与置顶内容类型（Q6）/ 置顶原因（Q7）两个独立跳题分支，把「不可互推」变成看得见的事实</div></div>"+
+   "<div class='mrow'><div class='k'>③ 概念透镜</div><div class='v'>第 04 节：三副眼镜切换，点亮不同台账证据并露出各自「没解释」的缺口</div></div>"+
+   "<div class='mrow'><div class='k'>④ 证据溯源</div><div class='v'>全文任意带虚线下划线的百分比可点，查看题号、分母、台账编号与原始转述</div></div>"+
+   "<div class='mrow'><div class='k'>⑤ 竞争解释天平</div><div class='v'>第 06 节：点选证据压向 A / B 两侧，终点是「不判定真相」</div></div>"+
+   "<div class='mrow'><div class='k'>⑥ 局限标记</div><div class='v'>顶栏按钮或按 L：给每条结论打标记，点角标跳到对应局限</div></div>"+
+   "<div class='mwarn'>键盘：← → 切换叠加章节 · Esc 退出叠加页 / 关闭弹层 · L 局限标记 · H 本说明。单文件、零网络请求，可直接双击打开或投影。<br>数据来源：本组问卷统计（Q3–Q13）、证据台账 5 个 sheet、三份总结文档、课程第 1–9 周课件；图均为原生 SVG 重绘，未贴统计截图。</div>";
+  $("overlay").classList.add("on");
+};
+
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){
+    if($("overlay").classList.contains("on")){closeModal();return}
+    if(sheetOpen){closeSheet();return}
+    return;
+  }
+  if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  var cur=sheetOpen?current:-1;
+  if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();go(Math.min(9,cur+1))}
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();go(Math.max(0,(cur<0?0:cur-1)))}
+  else if(e.key.toLowerCase()==="l")$("btnLimits").click();
+  else if(e.key.toLowerCase()==="h")$("btnHelp").click();
+});
+</script>
+</body>
+</html>

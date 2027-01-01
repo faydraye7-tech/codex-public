@@ -1,0 +1,24 @@
+{
+  "name": "拾光簿 · 大学生事迹时间轴",
+  "short_name": "拾光簿",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#0b816d",
+  "background_color": "#f6f8f8",
+  "icons": [
+    {
+      "src": "/assets/app192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/app512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

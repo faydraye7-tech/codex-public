@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0d8270">
+<title>拾光簿 · 大学生事迹时间轴</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/app192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body class="locked">
+<div id="gate">
+ <div class="gate-land"></div>
+ <div class="wrap gate-bar"><div class="logo"><img src="assets/mark.svg" width="39" alt="">拾光簿</div><span class="slogan">大学生事迹时间轴</span></div>
+ <div class="wrap gate-content">
+  <div class="intro">
+   <svg class="flight" viewBox="0 0 220 108" fill="none" aria-hidden="true">
+    <path d="M5 99Q61 105 106 76C144 46 98 30 98 55S138 91 171 40" stroke="#348d81" stroke-width="1.75" stroke-dasharray="5 6" stroke-linecap="round"/>
+    <path d="M148 25L210 7L179 52L170 35Z" fill="white" stroke="#258373" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M168 33L210 7L169 46Z" stroke="#258373" fill="#a3ded2" stroke-linejoin="round" stroke-width="2"/></svg>
+   <h1>把大学四年，<br>写成一条<em>时间轴</em>。</h1>
+   <p>记下每一次参赛、志愿服务与校园生活，<br>让综测材料随时可查、随时可导出。</p>
+  </div>
+  <section class="auth-box" id="auth" aria-live="polite"><p>正在打开拾光簿…</p></section>
+ </div>
+</div>
+<div id="syncIssue" role="alert" hidden></div>
+<header>
+  <div class="wrap top">
+    <button class="logo" data-act="home"><img src="assets/mark.svg" width="37" height="37" alt="">拾光簿</button>
+    <span class="slogan">大学生事迹时间轴</span>
+    <div class="spacer"></div>
+    <div class="search" role="search">
+      <i data-icon="Search"></i>
+      <input id="query" type="search" aria-label="搜索事项或输入自然语言" autocomplete="off" enterkeyhint="search" placeholder="搜索事项、标签、主办方">
+      <button type="button" data-act="smartSearch" id="smartSearch" title="智能搜索" aria-label="智能搜索"><i data-icon="Sparkles"></i><span>智能搜索</span></button>
+      <div class="box searchHelp" id="searchHelp" hidden></div>
+    </div>
+    <button class="account" data-act="account" title="我的账号" aria-label="我的账号"><i data-icon="UserRound"></i><span id="sync" aria-label="已同步"></span></button>
+    <button class="btn" data-act="import"><i data-icon="Upload"></i>导入</button>
+    <button class="btn primary" data-act="export"><i data-icon="Download"></i>导出</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="profile" id="profile" aria-label="个人资料"></section>
+  <section id="progressBar" hidden></section>
+  <section id="stories" class="workspace">
+    <aside class="sidebar">
+      <section class="box quick">
+        <h2><i data-icon="Feather"></i>一句话速记</h2>
+        <div class="compose">
+          <i data-icon="Feather"></i><textarea id="note" rows="2" aria-label="一句话速记" maxlength="1000" placeholder="今天有什么值得记录的事？"></textarea>
+          <div id="quickPics" class="strip"></div>
+          <div class="row">
+            <button data-act="quickImage" title="添加图片" aria-label="添加图片"><i data-icon="ImagePlus"></i></button>
+            <button data-act="speak" title="语音输入" aria-label="语音输入"><i data-icon="Mic"></i></button>
+            <div class="spacer"></div>
+            <button class="btn primary" data-act="quick">记录<i data-icon="CornerDownLeft"></i></button>
+          </div>
+        </div>
+      </section>
+      <section class="box overview" id="overview"></section>
+    </aside>
+    <section class="feed">
+      <div class="controls">
+        <div class="row tabbar">
+          <div class="grades" id="grades"></div>
+          <div class="spacer"></div>
+          <button class="viewSelector" aria-haspopup="dialog" data-act="switchView" aria-label="切换视图" id="viewChoice"></button>
+          <button class="iconbtn trashAccess" data-act="trash" title="回收站" aria-label="回收站"><i data-icon="Trash2"></i></button>
+        </div>
+        <div id="toolbar" class="row toolbar"></div>
+        <div id="conditions" class="row"></div>
+        <div id="popover" class="box" hidden></div>
+      </div>
+      <div id="content"></div>
+    </section>
+  </section>
+  <section id="records" hidden></section>
+  <section id="stats" hidden></section>
+  <section id="prefs" hidden></section>
+</main>
+<button id="fab" class="primary" data-act="add" aria-label="添加经历" title="添加经历" aria-haspopup="dialog"><i data-icon="Plus"></i></button>
+<footer><nav class="row" id="nav" aria-label="主导航"></nav></footer>
+<div id="toast" role="status" hidden></div>
+<input type="file" accept="image/jpeg,image/webp,image/png" multiple id="files" hidden>
+<div id="printview" hidden></div>
+<script src="js/icons.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/events.js"></script>
+<script src="js/insights.js"></script>
+<script src="js/exchange.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/main.js"></script>
+<script src="js/system.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/documents.js"></script>
+<script src="js/intelligence.js"></script>
+<script src="js/academics.js"></script>
+<script src="js/forms.js"></script>
+<script src="js/certificates.js"></script>
+<script src="js/extraction.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/journey.js"></script>
+<script src="js/proofs.js"></script>
+<script src="js/reading.js"></script>
+</body></html>
