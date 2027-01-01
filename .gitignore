@@ -1,0 +1,33 @@
+# Dependency directories and generated output
+node_modules/
+dist/
+.next/
+.vinext/
+coverage/
+*.log
+*.tsbuildinfo
+# Deployment state and credentials
+.env
+.env.*
+.dev.vars*
+.wrangler/
+.sites-runtime/
+.sites-checkout/
+*.pem
+*.key
+*.p12
+# Application data, exports and local backups
+.local/
+*.sqlite*
+*.db
+*.db-*
+backups/
+exports/
+saves/
+uploads/
+*.csv
+*.xlsx
+*.zip
+*.tar
+.DS_Store
+Thumbs.db
